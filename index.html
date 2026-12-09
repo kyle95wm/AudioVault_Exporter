@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AudioVault Exporter</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>AudioVault Exporter</h1>
+      <p class="lede">
+        Turn an audio or video file into an MP3 that's ready for AudioVault.
+        Conversion happens in your browser: your files are not uploaded anywhere.
+      </p>
+    </header>
+
+    <section id="drop" class="drop" tabindex="0" role="button"
+             aria-describedby="drop-hint">
+      <p><strong>Drop files here</strong> or press to choose</p>
+      <p id="drop-hint" class="hint">WAV, AIFF, FLAC, M4A, MP4, MKV, MOV, MKA, AAC, AC3, EAC3, OGG, Opus, WMA</p>
+      <input id="file-input" type="file" multiple hidden
+             accept=".wav,.aif,.aiff,.flac,.m4a,.mp4,.mkv,.mov,.mka,.aac,.ac3,.eac3,.ogg,.opus,.wma,audio/*,video/*">
+    </section>
+
+    <fieldset class="options">
+      <legend>Surround sources</legend>
+      <label><input type="checkbox" id="opt-force"> Downmix tracks with more than 2 channels to stereo</label>
+      <label><input type="checkbox" id="opt-lfe" disabled> Include a little LFE in the 5.1 downmix</label>
+    </fieldset>
+
+    <p id="engine-status" class="status" role="status" aria-live="polite"></p>
+
+    <section aria-labelledby="overview-heading" id="overview" hidden>
+      <h2 id="overview-heading">Overview</h2>
+      <ul id="file-list" class="file-list"></ul>
+      <div class="actions">
+        <p id="summary" class="summary" aria-live="polite"></p>
+        <button id="convert" type="button" class="primary">Convert</button>
+        <button id="clear" type="button">Clear list</button>
+      </div>
+    </section>
+
+    <footer>
+      <details>
+        <summary>How the MP3 is made</summary>
+        <ul>
+          <li>Output is constant-bitrate MP3 with joint stereo off, matching <code>adv_export.sh</code>.</li>
+          <li>Bitrate follows the source: 192 kbps or higher gives 192k; lower sources round to 160k, 128k, 96k, 64k or 32k.
+            When the source bitrate can't be read, 128k is used.</li>
+          <li>Files with several audio tracks let you choose one. A stereo track is picked first if there is one.</li>
+          <li>5.1 tracks are downmixed with a fixed pan matrix; other surround layouts use FFmpeg's default downmix.</li>
+          <li>A trailing <code>_stereo</code> is removed from the file name.</li>
+        </ul>
+      </details>
+    </footer>
+  </main>
+</body>
+</html>

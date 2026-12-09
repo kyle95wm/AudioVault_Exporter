@@ -1,0 +1,18 @@
+{
+  "name": "audiovault-exporter",
+  "version": "1.0.0",
+  "scripts": {
+    "vendor": "./scripts/vendor.sh",
+    "postinstall": "./scripts/vendor.sh",
+    "start": "npx --yes http-server -c-1 -p 8080 ."
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "Browser version of adv_export.sh: convert audio/video to an AudioVault-ready MP3",
+  "dependencies": {
+    "@ffmpeg/core": "^0.12.10",
+    "@ffmpeg/ffmpeg": "^0.12.15"
+  },
+  "private": true
+}

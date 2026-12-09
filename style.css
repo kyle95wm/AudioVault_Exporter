@@ -1,0 +1,171 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f6f6f4;
+  --panel: #ffffff;
+  --text: #1c1c1a;
+  --muted: #5d5d58;
+  --line: #d9d9d4;
+  --accent: #1f5fbf;
+  --accent-text: #ffffff;
+  --ok: #1d7a3e;
+  --warn: #9a5b00;
+  --bad: #b3261e;
+  --radius: 10px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161615;
+    --panel: #20201f;
+    --text: #ececea;
+    --muted: #a5a5a0;
+    --line: #3a3a37;
+    --accent: #6ea2f0;
+    --accent-text: #0d1a2e;
+    --ok: #6fcf8f;
+    --warn: #f0b860;
+    --bad: #f28b82;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 4rem;
+}
+
+h1 { font-size: 1.75rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.2rem; margin: 2rem 0 .75rem; }
+.lede { color: var(--muted); margin: 0 0 1.5rem; }
+
+.drop {
+  border: 2px dashed var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 2rem 1rem;
+  text-align: center;
+  cursor: pointer;
+}
+.drop p { margin: 0; }
+.drop .hint { color: var(--muted); font-size: .875rem; margin-top: .35rem; }
+.drop:hover, .drop.dragging { border-color: var(--accent); }
+.drop:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.options {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  margin: 1.25rem 0 0;
+  padding: .75rem 1rem 1rem;
+  display: grid;
+  gap: .4rem;
+}
+.options legend { font-weight: 600; padding: 0 .35rem; }
+.options label { display: flex; gap: .5rem; align-items: flex-start; }
+.options input { margin-top: .3rem; }
+.options label:has(input:disabled) { color: var(--muted); }
+
+.status { color: var(--muted); min-height: 1.5em; margin: .75rem 0 0; }
+.status.error { color: var(--bad); }
+
+.file-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+
+.file {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left-width: 5px;
+  border-radius: var(--radius);
+  padding: .85rem 1rem;
+}
+.file.ok { border-left-color: var(--ok); }
+.file.skip { border-left-color: var(--warn); }
+.file.failed { border-left-color: var(--bad); }
+.file.done { border-left-color: var(--accent); }
+
+.file h3 {
+  font-size: 1rem;
+  margin: 0 0 .4rem;
+  overflow-wrap: anywhere;
+}
+.badge {
+  display: inline-block;
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  padding: .05rem .45rem;
+  border-radius: 999px;
+  margin-right: .4rem;
+  vertical-align: .1em;
+  border: 1px solid currentColor;
+}
+.file.ok .badge { color: var(--ok); }
+.file.skip .badge { color: var(--warn); }
+.file.failed .badge { color: var(--bad); }
+.file.done .badge { color: var(--accent); }
+
+.file dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: .15rem .9rem;
+  margin: 0;
+  font-size: .925rem;
+}
+.file dt { color: var(--muted); }
+.file dd { margin: 0; overflow-wrap: anywhere; }
+.file select { font: inherit; max-width: 100%; }
+
+.file progress { width: 100%; margin-top: .6rem; height: .6rem; }
+.file .result { margin: .6rem 0 0; }
+.file .result a {
+  display: inline-block;
+  background: var(--accent);
+  color: var(--accent-text);
+  text-decoration: none;
+  font-weight: 600;
+  padding: .4rem .9rem;
+  border-radius: 8px;
+}
+.file .error-text { color: var(--bad); margin: .5rem 0 0; }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem;
+  margin-top: 1rem;
+}
+.summary { flex: 1 1 100%; margin: 0; color: var(--muted); }
+
+button {
+  font: inherit;
+  padding: .5rem 1rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+}
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+button:disabled { opacity: .55; cursor: not-allowed; }
+
+footer { margin-top: 2.5rem; color: var(--muted); font-size: .925rem; }
+footer summary { cursor: pointer; color: var(--text); }
+code { font-size: .9em; }
