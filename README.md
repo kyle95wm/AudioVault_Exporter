@@ -5,6 +5,8 @@ Drop in an audio or video file and get back an MP3 in the AudioVault format.
 
 **Use it:** https://kyle95wm.github.io/AudioVault_Exporter/
 
+> **Disclaimer:** This is an independent tool. It is not affiliated with, or endorsed by, AudioVault.
+
 Conversion runs entirely in the browser with [ffmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm),
 so files are never uploaded. Large videos are read in pieces rather than loaded into memory.
 

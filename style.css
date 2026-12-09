@@ -170,4 +170,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 
 footer { margin-top: 2.5rem; color: var(--muted); font-size: .925rem; }
 footer summary { cursor: pointer; color: var(--text); }
+footer .source { margin: 1.25rem 0 .35rem; }
+footer .disclaimer { margin: 0; font-size: .875rem; }
+footer a { color: var(--accent); }
 code { font-size: .9em; }
