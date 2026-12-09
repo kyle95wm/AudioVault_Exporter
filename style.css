@@ -31,6 +31,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -73,6 +74,7 @@ h2 { font-size: 1.2rem; margin: 2rem 0 .75rem; }
   gap: .4rem;
 }
 .options legend { font-weight: 600; padding: 0 .35rem; }
+.options .hint { margin: 0 0 .25rem; color: var(--muted); font-size: .925rem; }
 .options label { display: flex; gap: .5rem; align-items: flex-start; }
 .options input { margin-top: .3rem; }
 .options label:has(input:disabled) { color: var(--muted); }

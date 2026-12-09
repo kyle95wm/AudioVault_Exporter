@@ -197,6 +197,7 @@ const $ = (id) => document.getElementById(id);
 const els = {
   drop: $("drop"),
   input: $("file-input"),
+  surround: $("surround-options"),
   force: $("opt-force"),
   lfe: $("opt-lfe"),
   status: $("engine-status"),
@@ -346,6 +347,10 @@ function convertible() {
 
 function updateSummary() {
   els.overview.hidden = items.length === 0;
+  // Only offer the downmix options once a file with a >2-channel track is selected.
+  els.surround.hidden = !items.some(
+    (i) => i.probe && i.status !== "error" && i.probe.streams[i.streamIdx]?.channels > 2,
+  );
   const ready = convertible().length;
   const skipping = items.filter(
     (i) => i.status === "error" || (i.status === "ready" && planFor(i, opts()).skip),

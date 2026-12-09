@@ -25,8 +25,9 @@
              accept=".wav,.aif,.aiff,.flac,.m4a,.mp4,.mkv,.mov,.mka,.aac,.ac3,.eac3,.ogg,.opus,.wma,audio/*,video/*">
     </section>
 
-    <fieldset class="options">
+    <fieldset class="options" id="surround-options" hidden>
       <legend>Surround sources</legend>
+      <p class="hint">One or more of your files has a surround track. Tick the box to convert it to stereo.</p>
       <label><input type="checkbox" id="opt-force"> Downmix tracks with more than 2 channels to stereo</label>
       <label><input type="checkbox" id="opt-lfe" disabled> Include a little LFE in the 5.1 downmix</label>
     </fieldset>
