@@ -7,6 +7,9 @@ Drop in an audio or video file and get back an MP3 in the AudioVault format.
 
 > **Disclaimer:** This is an independent tool. It is not affiliated with, or endorsed by, AudioVault.
 
+> **AI disclosure:** This project was built with [Claude Code](https://claude.com/claude-code), Anthropic's AI coding tool,
+> based on the original `adv_export.sh` script. It was reviewed and tested, but please check the code yourself before relying on it.
+
 Conversion runs entirely in the browser with [ffmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm),
 so files are never uploaded. Large videos are read in pieces rather than loaded into memory.
 
