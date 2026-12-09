@@ -196,6 +196,8 @@ async function convert(item, plan, onProgress) {
 const $ = (id) => document.getElementById(id);
 const els = {
   drop: $("drop"),
+  choose: $("choose"),
+  heading: $("overview-heading"),
   input: $("file-input"),
   surround: $("surround-options"),
   force: $("opt-force"),
@@ -215,9 +217,21 @@ let busy = false;
 
 const opts = () => ({ force: els.force.checked, lfe: els.lfe.checked });
 
+// The status line is visible and is also a polite live region, so screen
+// readers hear each message. Clearing it first makes a repeated message
+// announce again.
 function setStatus(text, isError = false) {
-  els.status.textContent = text;
   els.status.classList.toggle("error", isError);
+  els.status.textContent = "";
+  if (text) setTimeout(() => (els.status.textContent = text), 50);
+}
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const channels = (n) => (n == null ? "unknown channels" : plural(n, "channel"));
+
+// For buttons that must keep focus while unavailable: aria-disabled instead of disabled.
+function setAvailable(button, available) {
+  button.setAttribute("aria-disabled", String(!available));
 }
 
 function el(tag, attrs = {}, ...children) {
@@ -232,7 +246,7 @@ function el(tag, attrs = {}, ...children) {
 }
 
 function streamLabel(s, i) {
-  const parts = [`${i}) ${s.codec}, ${s.channels ?? "?"} ch`];
+  const parts = [`Track ${i + 1}: ${s.codec}, ${channels(s.channels)}`];
   if (s.layout) parts.push(`, ${s.layout}`);
   if (s.kbps != null) parts.push(` @ ${s.kbps} kbps`);
   if (s.language) parts.push(` [${s.language}]`);
@@ -246,15 +260,13 @@ function row(label, ...value) {
 
 function renderItem(item) {
   const name = item.file.name;
-  let cls, badge;
+  let badge;
   const body = [];
 
   if (item.status === "probing") {
-    cls = "";
     badge = "Reading";
     body.push(el("p", {}, "Reading file details…"));
   } else if (item.status === "error") {
-    cls = "skip";
     badge = "Skip";
     body.push(el("dl", {}, row("Reason", item.error)));
   } else {
@@ -285,19 +297,26 @@ function renderItem(item) {
         : "none";
 
     const rows = [
-      row(many ? el("label", { for: selectId }, "Audio track") : "Audio track", streamValue),
+      row(
+        many ? el("label", { for: selectId }, "Audio track", el("span", { class: "sr-only" }, ` for ${name}`)) : "Audio track",
+        streamValue,
+      ),
     ];
 
     if (plan.skip) {
-      cls = "skip";
       badge = "Skip";
       rows.push(row("Reason", plan.skip));
     } else {
-      cls = { done: "done", failed: "failed" }[item.status] ?? "ok";
       badge = { done: "Done", failed: "Failed", converting: "Converting", queued: "Queued" }[item.status] ?? "OK";
       rows.push(
-        row("Channels", `${plan.ch} ch, layout ${plan.layout || "unknown"}`),
-        row("Bitrate", `source ${plan.srcKbps ?? "unknown"} kbps → MP3 CBR ${plan.bitrate}`),
+        row("Channels", `${channels(plan.ch)}, layout ${plan.layout || "unknown"}`),
+        row(
+          "Bitrate",
+          `source ${plan.srcKbps ?? "unknown"} kbps `,
+          el("span", { "aria-hidden": "true" }, "→"),
+          el("span", { class: "sr-only" }, "becomes"),
+          ` MP3 CBR ${plan.bitrate}`,
+        ),
         row("Output", plan.out),
       );
       if (plan.downmix) rows.push(row("Downmix", plan.downmix));
@@ -309,36 +328,50 @@ function renderItem(item) {
         el("progress", {
           max: 1,
           value: item.status === "converting" ? (item.progress ?? 0) : false,
-          "aria-label": `Converting ${name}`,
+          "aria-label": item.status === "converting" ? `Converting ${name}` : `${name} is waiting`,
         }),
       );
     }
     if (item.status === "done") {
       body.push(
         el("p", { class: "result" },
-          el("a", { href: item.url, download: plan.out }, `Download ${plan.out}`),
-          ` ${(item.size / 1048576).toFixed(1)} MB`,
+          el("a", { href: item.url, download: plan.out },
+            `Download ${plan.out} (${(item.size / 1048576).toFixed(1)} MB)`),
         ),
       );
     }
-    if (item.status === "failed") body.push(el("p", { class: "error-text" }, item.error));
+    if (item.status === "failed") body.push(el("p", { class: "error-text" }, `Error: ${item.error}`));
   }
 
-  return el(
-    "li",
-    { class: `file ${cls}`, "data-id": item.id },
-    el("h3", {}, el("span", { class: "badge" }, badge), name),
+  return [
+    el("h3", {},
+      el("span", {}, name),
+      el("span", { class: "badge" }, el("span", { class: "sr-only" }, ", "), badge),
+    ),
     body,
-  );
+  ];
 }
 
+// The <li> stays in place and only its contents change, so a screen reader's
+// reading position in the list isn't lost when an item updates.
 function update(item) {
-  const old = els.list.querySelector(`li[data-id="${item.id}"]`);
-  const focusedSelect = old?.contains(document.activeElement) && document.activeElement.tagName === "SELECT";
-  const fresh = renderItem(item);
-  if (old) old.replaceWith(fresh);
-  else els.list.append(fresh);
-  if (focusedSelect) fresh.querySelector("select")?.focus();
+  let li = els.list.querySelector(`li[data-id="${item.id}"]`);
+  if (!li) {
+    li = el("li", { "data-id": item.id });
+    els.list.append(li);
+  }
+  const focusedSelect = li.contains(document.activeElement) && document.activeElement.tagName === "SELECT";
+  const content = renderItem(item);
+  li.replaceChildren(...content.flat(Infinity));
+  li.className = `file ${statusClass(item)}`;
+  if (focusedSelect) li.querySelector("select")?.focus();
+}
+
+function statusClass(item) {
+  if (item.status === "probing") return "";
+  if (item.status === "error") return "skip";
+  if (planFor(item, opts()).skip) return "skip";
+  return { done: "done", failed: "failed" }[item.status] ?? "ok";
 }
 
 function convertible() {
@@ -356,13 +389,29 @@ function updateSummary() {
     (i) => i.status === "error" || (i.status === "ready" && planFor(i, opts()).skip),
   ).length;
   const reading = items.filter((i) => i.status === "probing").length;
-  const parts = [`Ready to convert: ${ready} file${ready === 1 ? "" : "s"}`];
+  const parts = [`Ready to convert: ${plural(ready, "file")}`];
   if (skipping) parts.push(`will skip: ${skipping}`);
   if (reading) parts.push(`still reading: ${reading}`);
-  els.summary.textContent = parts.join(" · ");
-  els.convert.textContent = ready > 1 ? `Convert ${ready} files` : "Convert";
-  els.convert.disabled = busy || ready === 0;
-  els.clear.disabled = busy;
+  els.summary.textContent = parts.join(", ") + ".";
+  els.convert.textContent = busy ? "Converting…" : ready > 1 ? `Convert ${ready} files` : "Convert";
+  setAvailable(els.convert, !busy && ready > 0);
+  setAvailable(els.clear, !busy);
+  els.list.setAttribute("aria-busy", String(reading > 0));
+}
+
+/** A short spoken summary once every file has been read. */
+function readSummary(surroundWasHidden) {
+  const ready = convertible().length;
+  const skipping = items.filter(
+    (i) => i.status === "error" || (i.status === "ready" && planFor(i, opts()).skip),
+  ).length;
+  let msg = `${plural(ready, "file")} ready to convert`;
+  if (skipping) msg += `, ${skipping} will be skipped`;
+  msg += ".";
+  if (surroundWasHidden && !els.surround.hidden) {
+    msg += " A surround track was found: the downmix option is now shown under Your files.";
+  }
+  setStatus(msg);
 }
 
 function renderAll() {
@@ -377,6 +426,8 @@ async function addFiles(fileList) {
   items.push(...added);
   added.forEach(update);
   updateSummary();
+  setStatus(`Reading ${plural(added.length, "file")}…`);
+  const surroundWasHidden = els.surround.hidden;
 
   try {
     await loadEngine();
@@ -386,7 +437,7 @@ async function addFiles(fileList) {
     return;
   }
 
-  for (const item of added) {
+  const reads = added.map((item) =>
     serial(() => probe(item.file))
       .then((p) => {
         item.probe = p;
@@ -400,22 +451,31 @@ async function addFiles(fileList) {
       .finally(() => {
         update(item);
         updateSummary();
-      });
-  }
+      }),
+  );
+  await Promise.all(reads);
+  if (!items.some((i) => i.status === "probing")) readSummary(surroundWasHidden);
 }
 
 async function convertAll() {
+  if (busy) return;
   const todo = convertible();
-  if (!todo.length) return;
+  if (!todo.length) {
+    setStatus("There's nothing to convert yet.");
+    return;
+  }
   busy = true;
   todo.forEach((i) => (i.status = "queued"));
   renderAll();
 
-  for (const item of todo) {
+  for (const [n, item] of todo.entries()) {
     const plan = planFor(item, opts());
     item.status = "converting";
     item.progress = 0;
     update(item);
+    const of = todo.length > 1 ? ` (${n + 1} of ${todo.length})` : "";
+    setStatus(`Converting ${item.file.name}${of}…`);
+    let spoken = 0; // announce every 25% so long files don't go quiet
     const bar = () => els.list.querySelector(`li[data-id="${item.id}"] progress`);
     try {
       const blob = await serial(() =>
@@ -423,6 +483,11 @@ async function convertAll() {
           item.progress = p;
           const b = bar();
           if (b) b.value = p;
+          const quarter = Math.floor(p * 4) * 25;
+          if (quarter > spoken && quarter < 100) {
+            spoken = quarter;
+            setStatus(`${item.file.name}: ${quarter}% converted.`);
+          }
         }),
       );
       item.url = URL.createObjectURL(blob);
@@ -438,16 +503,18 @@ async function convertAll() {
   busy = false;
   renderAll();
   const done = todo.filter((i) => i.status === "done").length;
-  setStatus(`Finished: ${done} of ${todo.length} converted.`);
+  const failed = todo.length - done;
+  let msg = `Finished: ${done} of ${todo.length} converted.`;
+  if (done) msg += ` Download ${done === 1 ? "link is" : "links are"} in the list under Your files.`;
+  if (failed) msg += ` ${plural(failed, "file")} failed; the error is shown with each one.`;
+  setStatus(msg, failed > 0 && done === 0);
 }
 
 // Wiring
-els.drop.addEventListener("click", () => els.input.click());
-els.drop.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" || e.key === " ") {
-    e.preventDefault();
-    els.input.click();
-  }
+els.choose.addEventListener("click", () => els.input.click());
+// Mouse users can also click anywhere in the drop area.
+els.drop.addEventListener("click", (e) => {
+  if (e.target !== els.choose) els.input.click();
 });
 els.input.addEventListener("change", () => {
   addFiles(els.input.files);
@@ -475,9 +542,12 @@ els.force.addEventListener("change", () => {
 els.lfe.addEventListener("change", renderAll);
 els.convert.addEventListener("click", convertAll);
 els.clear.addEventListener("click", () => {
+  if (busy) return;
   items.forEach((i) => i.url && URL.revokeObjectURL(i.url));
   items = [];
   els.list.replaceChildren();
-  setStatus("");
   updateSummary();
+  // The list (and this button) just disappeared, so put focus somewhere useful.
+  els.choose.focus();
+  setStatus("List cleared.");
 });

@@ -17,28 +17,30 @@
       </p>
     </header>
 
-    <section id="drop" class="drop" tabindex="0" role="button"
-             aria-describedby="drop-hint">
-      <p><strong>Drop files here</strong> or press to choose</p>
-      <p id="drop-hint" class="hint">WAV, AIFF, FLAC, M4A, MP4, MKV, MOV, MKA, AAC, AC3, EAC3, OGG, Opus, WMA</p>
-      <input id="file-input" type="file" multiple hidden
+    <section class="drop" id="drop" aria-labelledby="add-heading">
+      <h2 id="add-heading" class="sr-only">Add files</h2>
+      <p aria-hidden="true"><strong>Drop files here</strong> or</p>
+      <button id="choose" type="button" class="primary" aria-describedby="drop-hint">Choose files</button>
+      <p id="drop-hint" class="hint">Supported: WAV, AIFF, FLAC, M4A, MP4, MKV, MOV, MKA, AAC, AC3, EAC3, OGG, Opus, WMA. You can choose several at once.</p>
+      <input id="file-input" type="file" multiple hidden tabindex="-1"
              accept=".wav,.aif,.aiff,.flac,.m4a,.mp4,.mkv,.mov,.mka,.aac,.ac3,.eac3,.ogg,.opus,.wma,audio/*,video/*">
     </section>
 
-    <fieldset class="options" id="surround-options" hidden>
-      <legend>Surround sources</legend>
-      <p class="hint">One or more of your files has a surround track. Tick the box to convert it to stereo.</p>
-      <label><input type="checkbox" id="opt-force"> Downmix tracks with more than 2 channels to stereo</label>
-      <label><input type="checkbox" id="opt-lfe" disabled> Include a little LFE in the 5.1 downmix</label>
-    </fieldset>
-
-    <p id="engine-status" class="status" role="status" aria-live="polite"></p>
+    <p id="engine-status" class="status" role="status"></p>
 
     <section aria-labelledby="overview-heading" id="overview" hidden>
-      <h2 id="overview-heading">Overview</h2>
-      <ul id="file-list" class="file-list"></ul>
+      <h2 id="overview-heading" tabindex="-1">Your files</h2>
+
+      <fieldset class="options" id="surround-options" aria-describedby="surround-hint" hidden>
+        <legend>Surround tracks</legend>
+        <p id="surround-hint" class="hint">One or more of your files has a surround track. Tick the box to convert it to stereo.</p>
+        <label><input type="checkbox" id="opt-force"> Downmix tracks with more than 2 channels to stereo</label>
+        <label><input type="checkbox" id="opt-lfe" disabled> Include a little LFE in the 5.1 downmix</label>
+      </fieldset>
+
+      <ul id="file-list" class="file-list" aria-labelledby="overview-heading"></ul>
       <div class="actions">
-        <p id="summary" class="summary" aria-live="polite"></p>
+        <p id="summary" class="summary"></p>
         <button id="convert" type="button" class="primary">Convert</button>
         <button id="clear" type="button">Clear list</button>
       </div>
