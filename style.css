@@ -59,6 +59,14 @@ main {
 }
 
 h1 { font-size: 1.75rem; margin: 0 0 .25rem; }
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+}
+.title-row button { font-size: .925rem; padding: .35rem .8rem; }
 h2 { font-size: 1.2rem; margin: 2rem 0 .75rem; }
 .lede { color: var(--muted); margin: 0 0 1.5rem; }
 

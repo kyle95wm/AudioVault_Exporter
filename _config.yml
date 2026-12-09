@@ -1,0 +1,7 @@
+# GitHub Pages (Jekyll) settings: keep tooling off the published site.
+exclude:
+  - tools
+  - scripts
+  - node_modules
+  - package.json
+  - package-lock.json

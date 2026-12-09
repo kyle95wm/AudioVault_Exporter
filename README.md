@@ -33,6 +33,24 @@ The same rules as the script:
 - A trailing `_stereo` is removed from the output name.
 - Several files can be dropped at once; they convert one after another.
 
+## Installing as an app
+
+In Chrome or Edge on a computer, an **Install app** button appears at the top of the page. It only shows where
+the browser can install the exporter and it isn't installed yet, so you won't see it in Safari or Firefox, or once
+it's installed. Chrome's own Install icon in the address bar does the same thing.
+
+The installed app opens in its own window and shows up with your other apps (Dock, Launchpad, Start menu).
+
+**Open With:** once installed, AudioVault Exporter is listed under **Open With** for the supported audio and video
+files. Files you open are added to the list; if the app is already open, they go to that window.
+The first time, Chrome asks whether the app may open that type of file.
+
+## Offline use
+
+After your first visit, the page opens with no connection. The converter itself (about 31 MB) is saved the first
+time you convert something, or straight away in the installed app, so after that you can convert offline too.
+Your files are never saved or uploaded: they're read from your device and the MP3s are made in memory.
+
 ## Run locally
 
 ```bash
@@ -48,3 +66,14 @@ The site is static and `vendor/` is committed, so there is no build step.
 In the repo, go to **Settings → Pages**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`.
 
 To update ffmpeg.wasm, bump the versions in `package.json`, run `npm install`, and commit `vendor/`.
+
+## Icons
+
+The app icons in `icons/` are drawn by `tools/make-icons.py` (pure Python, no dependencies):
+
+```bash
+python3 tools/make-icons.py
+```
+
+When adding, renaming or removing a file the page loads, update `FILES` in `sw.js`.
+After upgrading ffmpeg.wasm, bump `FFMPEG_CACHE` in `sw.js` so installed copies fetch the new converter.

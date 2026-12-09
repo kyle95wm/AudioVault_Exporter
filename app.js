@@ -8,6 +8,12 @@ import { FFmpeg } from "./vendor/ffmpeg/index.js";
 
 const CORE_URL = new URL("./vendor/core/ffmpeg-core.js", import.meta.url).href;
 const WASM_URL = new URL("./vendor/core/ffmpeg-core.wasm", import.meta.url).href;
+// Everything the converter loads, for saving it ahead of time (see the end of this file).
+const VENDOR_FILES = Object.fromEntries(
+  ["ffmpeg/index.js", "ffmpeg/classes.js", "ffmpeg/const.js", "ffmpeg/errors.js", "ffmpeg/types.js",
+    "ffmpeg/utils.js", "ffmpeg/worker.js", "core/ffmpeg-core.js", "core/ffmpeg-core.wasm"]
+    .map((f) => [f, new URL(`./vendor/${f}`, import.meta.url).href]),
+);
 const MOUNT = "/input";
 
 // ---------------------------------------------------------------------------
@@ -201,6 +207,7 @@ async function convert(item, plan, onProgress) {
 
 const $ = (id) => document.getElementById(id);
 const els = {
+  install: $("btn-install"),
   drop: $("drop"),
   choose: $("choose"),
   heading: $("overview-heading"),
@@ -558,3 +565,79 @@ els.clear.addEventListener("click", () => {
   els.choose.focus();
   setStatus("List cleared.");
 });
+
+// ---------------------------------------------------------------------------
+// Installing as an app, opening files from the computer, and offline use
+
+// Chrome and Edge fire beforeinstallprompt only when the page can be installed
+// and isn't already, so the button stays hidden everywhere else (Safari,
+// Firefox, and the installed app itself).
+let installPrompt = null;
+const standalone = window.matchMedia("(display-mode: standalone)").matches;
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault(); // show our own button instead of the browser's mini bar
+  installPrompt = e;
+  if (!standalone) els.install.hidden = false;
+});
+
+window.addEventListener("appinstalled", () => {
+  installPrompt = null;
+  // Don't leave focus on a button that's about to disappear.
+  if (document.activeElement === els.install) els.choose.focus();
+  els.install.hidden = true;
+  setStatus("AudioVault Exporter is installed. You can open it from your apps, and use Open With on audio and video files.");
+  saveConverterForOffline();
+});
+
+els.install.addEventListener("click", async () => {
+  if (!installPrompt) {
+    setStatus("Your browser isn't offering to install right now. Reload the page to try again, or look for Install in the browser's address bar or menu.");
+    return;
+  }
+  const prompt = installPrompt;
+  installPrompt = null; // each prompt can only be shown once
+  try {
+    await prompt.prompt();
+    const { outcome } = await prompt.userChoice;
+    if (outcome === "dismissed") setStatus("Install cancelled.");
+    // Accepted: appinstalled hides the button and announces.
+  } catch (err) {
+    console.warn("[AudioVault Exporter] Install prompt failed:", err);
+    setStatus("Couldn't start installing the app.");
+  }
+});
+
+// Files opened with the installed app from Finder, Explorer or the desktop
+// ("Open with", double-click, or dragging onto the app's icon). With
+// launch_handler focus-existing, files opened while the app is already open
+// arrive here too, and are added to the list.
+if ("launchQueue" in window) {
+  window.launchQueue.setConsumer(async (params) => {
+    if (!params.files?.length) return;
+    try {
+      addFiles(await Promise.all(params.files.map((handle) => handle.getFile())));
+    } catch (err) {
+      console.error(err);
+      setStatus("Couldn't open the files from your computer.", true);
+    }
+  });
+}
+
+// The service worker saves the page's files on the first visit and the
+// converter the first time it loads (see sw.js). The installed app also
+// fetches the converter in the background, so it works offline even before
+// the first conversion.
+function saveConverterForOffline() {
+  navigator.serviceWorker?.ready
+    .then(() => Promise.all(
+      [...Object.values(VENDOR_FILES)].map((url) => fetch(url).then((r) => r.ok && r.arrayBuffer())),
+    ))
+    .catch((err) => console.warn("[AudioVault Exporter] Couldn't save the converter for offline use:", err));
+}
+
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register(new URL("./sw.js", import.meta.url))
+    .then(() => standalone && saveConverterForOffline())
+    .catch((err) => console.warn("[AudioVault Exporter] Offline support unavailable:", err));
+}

@@ -3,14 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Turn an audio or video file into an MP3 that's ready for AudioVault. Conversion happens on your device.">
+  <meta name="color-scheme" content="light dark">
   <title>AudioVault Exporter</title>
+  <link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#161615" media="(prefers-color-scheme: dark)">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
   <main>
     <header>
-      <h1>AudioVault Exporter</h1>
+      <div class="title-row">
+        <h1>AudioVault Exporter</h1>
+        <!-- Shown only where the browser offers installation and the app isn't installed yet. -->
+        <button type="button" id="btn-install" hidden>Install app</button>
+      </div>
       <p class="lede">
         Turn an audio or video file into an MP3 that's ready for AudioVault.
         Conversion happens in your browser: your files are not uploaded anywhere.
