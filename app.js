@@ -82,7 +82,12 @@ function planFor(item, opts) {
 const ffmpeg = new FFmpeg();
 let loading = null;
 let logListener = null;
+let progressListener = null;
 ffmpeg.on("log", ({ message }) => logListener?.(message));
+// Progress comes from this event, not from parsing "time=" log lines: the probe
+// runs with -v error and ffmpeg.wasm keeps that log level for later commands,
+// so the stats lines are never printed. `time` is in microseconds.
+ffmpeg.on("progress", ({ time }) => progressListener?.(time / 1e6));
 
 function loadEngine() {
   loading ??= (async () => {
@@ -165,12 +170,12 @@ async function convert(item, plan, onProgress) {
     logListener = (m) => {
       log.push(m);
       if (log.length > 40) log.shift();
-      const t = /time=(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(m);
-      if (t && item.probe.duration) {
-        const secs = +t[1] * 3600 + +t[2] * 60 + +t[3];
-        onProgress(Math.min(1, secs / item.probe.duration));
-      }
     };
+    if (item.probe.duration) {
+      progressListener = (secs) => {
+        if (secs > 0) onProgress(Math.min(1, secs / item.probe.duration));
+      };
+    }
     try {
       const args = ["-y", "-i", path, "-map", `0:a:${item.streamIdx}`];
       if (plan.pan) args.push("-af", plan.pan);
@@ -186,6 +191,7 @@ async function convert(item, plan, onProgress) {
       return new Blob([data.buffer], { type: "audio/mpeg" });
     } finally {
       logListener = null;
+      progressListener = null;
     }
   });
 }
@@ -327,7 +333,8 @@ function renderItem(item) {
       body.push(
         el("progress", {
           max: 1,
-          value: item.status === "converting" ? (item.progress ?? 0) : false,
+          // No value = indeterminate: used while queued, or when the length is unknown.
+          value: item.status === "converting" && item.probe.duration ? (item.progress ?? 0) : false,
           "aria-label": item.status === "converting" ? `Converting ${name}` : `${name} is waiting`,
         }),
       );
